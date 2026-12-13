@@ -126,7 +126,7 @@ func Island(id string, props any, opts ...IslandOption) templ.Component {
 	})
 }
 
-// Styles links the client entry's CSS (in <head>, on every page).
+// Styles links the stylesheets (in <head>, on every page) and, in development, loads the Vite client.
 func Styles() templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		p := state(ctx)
@@ -136,15 +136,14 @@ func Styles() templ.Component {
 		a := p.cfg.Assets
 		var b strings.Builder
 		b.WriteString("<style>cslug-island{display:contents}</style>")
+		// linked, so the page paints styled, in development too
+		for _, css := range a.Stylesheets() {
+			fmt.Fprintf(&b, `<link rel="stylesheet" href="%s">`, html.EscapeString(css))
+		}
 		if a.Dev() {
 			url, _ := a.URL("@vite/client")
 			entry, _ := a.URL(a.Entry)
-			// in development the entry also brings the styles
 			fmt.Fprintf(&b, `<script type="module" src="%s"></script><script type="module" src="%s"></script>`, html.EscapeString(url), html.EscapeString(entry))
-		} else {
-			for _, css := range a.CSS(a.Entry) {
-				fmt.Fprintf(&b, `<link rel="stylesheet" href="%s">`, html.EscapeString(css))
-			}
 		}
 		_, err := io.WriteString(w, b.String())
 		return err

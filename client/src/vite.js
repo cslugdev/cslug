@@ -3,9 +3,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+/** Where a stylesheet entry is looked for when `styles` is not given: the first that exists. */
+const DEFAULT_STYLES = ['ui/styles/app.css', 'ui/styles/app.scss', 'ui/styles/app.sass', 'ui/styles/app.less']
+
 /**
- * @param {{ entry?: string, islands?: string[], publicDir?: string }} [options]
- *   entry: the browser entry (ui/client.ts); islands: folders holding island components; publicDir: public
+ * @param {{ entry?: string, islands?: string[], styles?: string[], publicDir?: string }} [options]
+ *   entry: the browser entry (ui/client.ts); islands: folders holding island components; styles: stylesheet
+ *   entries, linked in every page's <head> (the first of ui/styles/app.{css,scss,sass,less} by default; import them
+ *   here, not from the entry); publicDir: public
  */
 export function cslug(options = {}) {
   const entry = options.entry ?? 'ui/client.ts'
@@ -13,11 +18,13 @@ export function cslug(options = {}) {
   const islandDirs = options.islands ?? ['ui/components', 'modules/*/components']
   let root = process.cwd()
   let hotFile
+  let styles = []
   return {
     name: 'cslug',
     config(config, { command }) {
       root = config.root ? path.resolve(config.root) : process.cwd()
-      const inputs = [entry, ...findIslands(root, islandDirs)]
+      styles = options.styles ?? DEFAULT_STYLES.filter((f) => fs.existsSync(path.join(root, f))).slice(0, 1)
+      const inputs = [entry, ...styles, ...findIslands(root, islandDirs)]
       return {
         base: command === 'build' ? '/build/' : '/',
         publicDir: false,
@@ -39,7 +46,8 @@ export function cslug(options = {}) {
         const host = server.config.server.host && server.config.server.host !== true ? server.config.server.host : 'localhost'
         const url = server.config.server.origin ?? `${server.config.server.https ? 'https' : 'http'}://${host}:${address.port}`
         fs.mkdirSync(path.dirname(hotFile), { recursive: true })
-        fs.writeFileSync(hotFile, url)
+        // the server reads the URL, then the stylesheets to link (so pages paint styled in development too)
+        fs.writeFileSync(hotFile, [url, ...styles].join('\n'))
       })
       const clean = () => {
         if (hotFile && fs.existsSync(hotFile)) fs.rmSync(hotFile)

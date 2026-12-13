@@ -19,6 +19,7 @@ import (
 
 const manifest = `{
  "ui/client.ts": {"file": "assets/client-1a.js", "isEntry": true, "css": ["assets/client-2b.css"], "imports": ["_vue-3c.js"]},
+ "ui/styles/app.scss": {"file": "assets/app-6f.css", "isEntry": true},
  "_vue-3c.js": {"file": "assets/vue-3c.js"},
  "ui/components/date-picker.vue": {"file": "assets/date-picker-4d.js", "imports": ["_vue-3c.js"], "css": ["assets/date-picker-5e.css"]}
 }`
@@ -66,7 +67,7 @@ func TestPageWithAnIsland(t *testing.T) {
 		return island.Render(templ.WithChildren(ctx, html(`<input name="start">`)), w)
 	}))
 	for _, want := range []string{
-		`<link rel="stylesheet" href="/build/assets/client-2b.css">`,
+		`<link rel="stylesheet" href="/build/assets/app-6f.css"><link rel="stylesheet" href="/build/assets/client-2b.css">`,
 		`<cslug-island data-island="ui/date-picker" data-hydrate="visible" data-ssr="false" data-props="{&#34;name&#34;:&#34;start&#34;,&#34;note&#34;:&#34;\&#34;quoted\&#34;&#34;}"><input name="start"></cslug-island>`,
 		`"islands":{"ui/date-picker":"/build/assets/date-picker-4d.js"}`,
 		`"calendar.next":"Next \u003c/script\u003e"`,
@@ -93,9 +94,13 @@ func TestPageWithoutIslandsShipsNoScript(t *testing.T) {
 func TestDevServer(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, "build"), 0o755)
-	os.WriteFile(filepath.Join(dir, "build", "hot"), []byte("http://localhost:5173\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "build", "hot"), []byte("http://localhost:5173\nui/styles/app.scss"), 0o644)
 	a := view.NewAssets(dir)
 	if u, _ := a.URL("ui/components/date-picker.vue"); u != "http://localhost:5173/ui/components/date-picker.vue" || !a.Dev() {
 		t.Fatal(u)
+	}
+	// linked from the dev server, so the page paints styled before the scripts run
+	if got := a.Stylesheets(); len(got) != 1 || got[0] != "http://localhost:5173/ui/styles/app.scss" {
+		t.Fatal(got)
 	}
 }

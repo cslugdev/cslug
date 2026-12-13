@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -24,7 +25,9 @@ type Assets struct {
 	mu       sync.RWMutex
 	manifest map[string]chunk
 	devURL   string
-	loaded   bool
+	// devStyles are the stylesheet entries the dev server named in the hot file.
+	devStyles []string
+	loaded    bool
 	// Reload re-reads the manifest on each request (development).
 	Reload bool
 	// Fallback answers Base+source for every file when there is no build (tests need no Vite build).
@@ -53,10 +56,15 @@ func (a *Assets) load() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.loaded = true
-	a.devURL = ""
-	// the dev server writes its URL to build/hot while it runs (the cslug Vite plugin)
+	a.devURL, a.devStyles = "", nil
+	// the dev server writes its URL to build/hot while it runs (the cslug Vite plugin), then one stylesheet entry
+	// a line
 	if b, err := os.ReadFile(filepath.Join(a.PublicDir, "build", "hot")); err == nil {
-		a.devURL = strings.TrimRight(strings.TrimSpace(string(b)), "/")
+		lines := strings.Fields(string(b))
+		if len(lines) > 0 {
+			a.devURL = strings.TrimRight(lines[0], "/")
+			a.devStyles = lines[1:]
+		}
 		return nil
 	}
 	b, err := os.ReadFile(filepath.Join(a.PublicDir, "build", ".vite", "manifest.json"))
@@ -126,6 +134,45 @@ func (a *Assets) CSS(src string) []string {
 	}
 	walk(src)
 	return out
+}
+
+// Stylesheets are the URLs of the stylesheet entries (the Vite plugin's styles, ui/styles/app.css by default): from
+// the dev server in development, so they load before the page paints, else from the build. Then the client
+// entry's own CSS (stylesheets imported from scripts).
+func (a *Assets) Stylesheets() []string {
+	if a.load() != nil {
+		return nil
+	}
+	a.mu.RLock()
+	if a.devURL != "" {
+		out := make([]string, len(a.devStyles))
+		for i, src := range a.devStyles {
+			out[i] = a.devURL + "/" + src
+		}
+		a.mu.RUnlock()
+		return out
+	}
+	var keys []string
+	for key, c := range a.manifest {
+		if c.IsEntry && isStylesheet(key) {
+			keys = append(keys, key)
+		}
+	}
+	slices.Sort(keys)
+	var out []string
+	for _, key := range keys {
+		out = append(out, a.Base+a.manifest[key].File)
+	}
+	a.mu.RUnlock()
+	return append(out, a.CSS(a.Entry)...)
+}
+
+func isStylesheet(src string) bool {
+	switch filepath.Ext(src) {
+	case ".css", ".scss", ".sass", ".less", ".styl", ".stylus":
+		return true
+	}
+	return false
 }
 
 // Preloads are the JS chunks a source file imports (for modulepreload).

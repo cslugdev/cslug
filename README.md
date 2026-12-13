@@ -27,7 +27,9 @@ in layers so a page is quick to find and `routes.go` reads like a table of conte
     bootstrap/          builds the app and mounts the modules, in order (main and the tests start here)
     config/             typed configuration from the environment
     lang/               translations, one JSON file per locale and namespace
-    ui/                 the shared layout, components and styles; Vue islands in ui/components
+    ui/                 the shared layout, components and styles; Vue islands in ui/components (shared parts
+                        in a subfolder); ui/styles/app.{css,scss} is linked in every page's <head>, also in
+                        development (keep it out of ui/client.ts)
     tests/support/      what every module's tests share: Boot, the config, the sites' URLs
     modules/<name>/
       module.go         the Module: New, Name, Migrations, Seed, Schedule (wiring only)
