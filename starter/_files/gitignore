@@ -1,0 +1,5 @@
+.env
+/public/build/
+/node_modules/
+*_templ.go
+/cslugapp

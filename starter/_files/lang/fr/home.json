@@ -1,0 +1,11 @@
+{
+  "title": "cslugapp",
+  "welcome": "Bienvenue sur cslugapp",
+  "pro": "L’espace prestataires",
+  "adm": "La console de l’équipe",
+  "messages": "{count, plural, =0 {Aucun message} one {# message} other {# messages}}",
+  "send": "Envoyer",
+  "sent": "Merci, votre message est envoyé.",
+  "message": "Votre message",
+  "clicks": "{count, plural, one {# clic} other {# clics}}"
+}

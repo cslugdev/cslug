@@ -1,0 +1,29 @@
+package ui
+
+import "github.com/cslugdev/cslug/view"
+
+// Layout is the page shell: every page renders inside it.
+templ Layout(title string) {
+	<!DOCTYPE html>
+	<html lang={ view.Locale(ctx) }>
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title }</title>
+			@view.Styles()
+		</head>
+		<body>
+			<main class="page">
+				{ children... }
+			</main>
+			@view.Scripts()
+		</body>
+	</html>
+}
+
+templ errorPage(status int, message string) {
+	@Layout(message) {
+		<h1>{ message }</h1>
+		<p class="status">{ status }</p>
+	}
+}

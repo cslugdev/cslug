@@ -1,0 +1,17 @@
+{
+  "invalid": "Some fields need your attention.",
+  "required": "This field is required.",
+  "min_length": "{min, plural, one {At least # character.} other {At least # characters.}}",
+  "max_length": "{max, plural, one {At most # character.} other {At most # characters.}}",
+  "email": "Enter a valid email address.",
+  "integer": "Enter a whole number.",
+  "number": "Enter a number.",
+  "date": "Enter a valid date.",
+  "min": "At least {min}.",
+  "max": "At most {max}.",
+  "between": "Between {min} and {max}.",
+  "one_of": "Choose one of the options.",
+  "accepted": "Please tick this box.",
+  "file_type": "This type of file is not accepted.",
+  "file_size": "The file must be at most {max}."
+}

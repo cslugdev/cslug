@@ -1,0 +1,38 @@
+package home
+
+import (
+	"github.com/cslugdev/cslug/view"
+
+	"cslugapp/ui"
+)
+
+type counterProps struct {
+	Start int `json:"start"`
+}
+
+templ Home(count int) {
+	@ui.Layout(view.T(ctx, "home.title")) {
+		<h1>{ view.T(ctx, "home.welcome") }</h1>
+		if sent, _ := view.Flashed[bool](ctx, "sent"); sent {
+			<p class="notice">{ view.T(ctx, "home.sent") }</p>
+		}
+		<p>{ view.T(ctx, "home.messages", "count", count) }</p>
+		@view.Island("ui/click-counter", counterProps{Start: 0}, view.Hydrate(view.Visible), view.Lang("home")) {
+			<button type="button" class="counter" disabled>{ view.T(ctx, "home.clicks", "count", 0) }</button>
+		}
+		<form method="post" action="/messages">
+			<label for="body">{ view.T(ctx, "home.message") }</label>
+			<textarea id="body" name="body">{ view.Old(ctx, "body") }</textarea>
+			if e := view.Err(ctx, "body"); e != "" {
+				<p class="error">{ e }</p>
+			}
+			<button>{ view.T(ctx, "home.send") }</button>
+		</form>
+	}
+}
+
+templ Site(title string) {
+	@ui.Layout(title) {
+		<h1>{ title }</h1>
+	}
+}

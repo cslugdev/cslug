@@ -1,0 +1,17 @@
+{
+  "invalid": "Certains champs sont à corriger.",
+  "required": "Ce champ est obligatoire.",
+  "min_length": "{min, plural, one {Au moins # caractère.} other {Au moins # caractères.}}",
+  "max_length": "{max, plural, one {Au plus # caractère.} other {Au plus # caractères.}}",
+  "email": "Saisissez une adresse e-mail valide.",
+  "integer": "Saisissez un nombre entier.",
+  "number": "Saisissez un nombre.",
+  "date": "Saisissez une date valide.",
+  "min": "Au moins {min}.",
+  "max": "Au plus {max}.",
+  "between": "Entre {min} et {max}.",
+  "one_of": "Choisissez une des options.",
+  "accepted": "Veuillez cocher cette case.",
+  "file_type": "Ce type de fichier n’est pas accepté.",
+  "file_size": "Le fichier doit faire au plus {max}."
+}
