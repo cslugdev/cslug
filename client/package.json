@@ -3,12 +3,27 @@
   "version": "0.1.0",
   "description": "The browser side of cslug apps: Vue islands, translations and formatting, and the Vite plugin",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cslugdev/cslug.git",
+    "directory": "client"
+  },
+  "homepage": "https://github.com/cslugdev/cslug#readme",
   "type": "module",
   "exports": {
-    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
-    "./vite": { "types": "./src/vite.d.ts", "default": "./src/vite.js" }
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./vite": {
+      "types": "./src/vite.d.ts",
+      "default": "./src/vite.js"
+    }
   },
-  "files": ["src"],
+  "files": [
+    "src",
+    "!src/*.test.js"
+  ],
   "peerDependencies": {
     "vue": "^3.5.0",
     "vite": ">=7"
