@@ -244,9 +244,9 @@ type Config struct {
 	SMTPPassword   string `env:"SMTP_PASSWORD,secret"`
 	SMTPEncryption string `env:"SMTP_ENCRYPTION"` // "", starttls or tls
 
-	MailgunDomain   string `env:"MAILGUN_DOMAIN"`
-	MailgunSecret   string `env:"MAILGUN_SECRET,secret"`
-	MailgunEndpoint string `env:"MAILGUN_ENDPOINT" default:"https://api.mailgun.net"` // EU: https://api.eu.mailgun.net
+	MailgunDomain     string `env:"MAILGUN_DOMAIN"`
+	MailgunSendingKey string `env:"MAILGUN_SENDING_KEY,secret"`                         // a domain sending key (Mailgun > Sending > Domain settings)
+	MailgunEndpoint   string `env:"MAILGUN_ENDPOINT" default:"https://api.mailgun.net"` // EU: https://api.eu.mailgun.net
 }
 
 // FromAddress is the configured sender.
@@ -262,10 +262,10 @@ func NewTransport(c Config, log *slog.Logger) (Transport, error) {
 	case "smtp":
 		return &SMTP{Host: c.SMTPHost, Port: c.SMTPPort, Username: c.SMTPUsername, Password: c.SMTPPassword, Encryption: c.SMTPEncryption}, nil
 	case "mailgun":
-		if c.MailgunDomain == "" || c.MailgunSecret == "" {
-			return nil, errors.New("mail: MAILGUN_DOMAIN and MAILGUN_SECRET are required")
+		if c.MailgunDomain == "" || c.MailgunSendingKey == "" {
+			return nil, errors.New("mail: MAILGUN_DOMAIN and MAILGUN_SENDING_KEY are required")
 		}
-		return &Mailgun{Domain: c.MailgunDomain, Secret: c.MailgunSecret, Endpoint: c.MailgunEndpoint}, nil
+		return &Mailgun{Domain: c.MailgunDomain, Secret: c.MailgunSendingKey, Endpoint: c.MailgunEndpoint}, nil
 	}
 	return nil, fmt.Errorf("mail: unknown MAIL_MAILER %q (log, smtp, mailgun)", c.Mailer)
 }

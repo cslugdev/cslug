@@ -16,6 +16,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/cslugdev/cslug/clock"
+	"github.com/cslugdev/cslug/env"
 	"github.com/cslugdev/cslug/i18n"
 	"github.com/cslugdev/cslug/internal/dbtest"
 	"github.com/cslugdev/cslug/mail"
@@ -242,5 +243,22 @@ func TestPreviews(t *testing.T) {
 	if !strings.Contains(get("/_mail"), `href="/_mail/auth/link"`) || !strings.Contains(get("/_mail/auth/link"), "<p>Click") ||
 		get("/_mail/auth/link.txt") != "Subject: Your link\n\nClick here (https://x.test)" {
 		t.Fatal(get("/_mail"), get("/_mail/auth/link.txt"))
+	}
+}
+
+func TestMailgunFromTheEnvironment(t *testing.T) {
+	var c mail.Config
+	if err := env.Load(&c, env.Map(map[string]string{"MAIL_MAILER": "mailgun", "MAILGUN_DOMAIN": "mg.example.test"})); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := mail.NewTransport(c, nil); err == nil || !strings.Contains(err.Error(), "MAILGUN_SENDING_KEY") {
+		t.Fatal("a missing key was not reported:", err)
+	}
+	if err := env.Load(&c, env.Map(map[string]string{"MAIL_MAILER": "mailgun", "MAILGUN_DOMAIN": "mg.example.test", "MAILGUN_SENDING_KEY": "k"})); err != nil {
+		t.Fatal(err)
+	}
+	tr, err := mail.NewTransport(c, nil)
+	if g, ok := tr.(*mail.Mailgun); err != nil || !ok || g.Secret != "k" || g.Endpoint != "https://api.mailgun.net" {
+		t.Fatalf("%#v %v", tr, err)
 	}
 }
