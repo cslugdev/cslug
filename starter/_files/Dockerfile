@@ -14,8 +14,9 @@ RUN go mod download
 COPY . .
 RUN go tool templ generate && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app .
 
-# Runtime: the binary and the built assets, nothing else
-FROM gcr.io/distroless/static-debian12:nonroot
+# Runtime: the binary and the built assets, plus busybox (debug image) so one-off commands run over SSH:
+# railway ssh -- /srv/app <command>
+FROM gcr.io/distroless/static-debian12:debug-nonroot
 WORKDIR /srv
 COPY --from=build /out/app /srv/app
 COPY --from=assets /src/public /srv/public
