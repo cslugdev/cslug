@@ -37,8 +37,13 @@ func (m *Module) Routes(a *app.App) {
 	a.Router.Host(m.cfg.ProHost, func(g *web.Group) {
 		g.Get("/", func(c *web.Ctx) error { return c.Render(Site(c.T("home.pro"))) })
 	})
-	a.Router.Host(m.cfg.AdmHost, func(g *web.Group) {
-		g.Get("/", func(c *web.Ctx) error { return c.Render(Site(c.T("home.adm"))) })
+}
+
+// Schedule prunes messages older than 90 days, every night at 04:00 (APP_TIMEZONE).
+func (m *Module) Schedule(a *app.App) {
+	a.Scheduler.Add("messages:prune", "0 4 * * *", func(ctx context.Context) error {
+		_, err := m.a.DB.Exec(ctx, "delete from messages where created_at < $1", m.a.Clock.Now().AddDate(0, 0, -90))
+		return err
 	})
 }
 

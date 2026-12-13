@@ -1,0 +1,18 @@
+{
+  "sign_in": "Sign in",
+  "email": "Email address",
+  "send_link": "Email me a sign-in link",
+  "link_sent": "If {email} can sign in, a link is on its way. It works for 15 minutes.",
+  "continue": "Continue to your account",
+  "link_invalid": "This sign-in link is not valid.",
+  "link_expired": "This sign-in link has expired.",
+  "link_used": "This sign-in link was already used.",
+  "ask_again": "Ask for a new link",
+  "account": "Your account",
+  "signed_in_as": "Signed in as {email}.",
+  "sign_out": "Sign out",
+  "mail_subject": "Your sign-in link",
+  "mail_intro": "Here is your link to sign in to cslugapp.",
+  "mail_button": "Sign in",
+  "mail_outro": "It works once, for 15 minutes. If you did not ask for it, ignore this email."
+}

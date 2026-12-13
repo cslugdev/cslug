@@ -389,3 +389,28 @@ func Peek(ctx context.Context, store Store, cookieValue string) (values, flash m
 	}
 	return st.Values, st.Flash, nil
 }
+
+// Create stores a new session holding values and returns its cookie (tests sign a browser in with it).
+func (m *Manager) Create(ctx context.Context, values map[string]any) (*http.Cookie, error) {
+	enc := map[string]json.RawMessage{}
+	for k, v := range values {
+		raw, err := json.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		enc[k] = raw
+	}
+	now := m.now()
+	data, err := json.Marshal(stored{Values: enc, Created: now})
+	if err != nil {
+		return nil, err
+	}
+	token := newToken()
+	if err := m.store.Save(ctx, hashKey(token), data, now.Add(m.cfg.Idle)); err != nil {
+		return nil, err
+	}
+	return &http.Cookie{Name: m.cfg.Cookie, Value: token, Path: m.cfg.Path, HttpOnly: true, Secure: m.cfg.Secure, SameSite: m.cfg.SameSite}, nil
+}
+
+// Store is the manager's store.
+func (m *Manager) Store() Store { return m.store }

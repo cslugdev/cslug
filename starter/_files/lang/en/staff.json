@@ -1,0 +1,20 @@
+{
+  "sign_in": "Team sign-in",
+  "email": "Email address",
+  "password": "Password",
+  "continue": "Continue",
+  "failed": "That email address and password do not match.",
+  "locked": "{minutes, plural, one {Too many attempts: try again in # minute.} other {Too many attempts: try again in # minutes.}}",
+  "setup": "Set up your authenticator",
+  "setup_intro": "Add this key to an authenticator app, then type the code it shows.",
+  "setup_open": "Open in an authenticator app",
+  "two_factor": "Two-step verification",
+  "code_intro": "Type the code from your authenticator app, or one of your backup codes.",
+  "code": "Code",
+  "wrong_code": "That code is not right.",
+  "backup_codes": "Your backup codes",
+  "backup_intro": "Keep these codes somewhere safe. Each one signs you in once if you lose your phone. They will not be shown again.",
+  "to_console": "Go to the console",
+  "hello": "Hello {name}.",
+  "sign_out": "Sign out"
+}

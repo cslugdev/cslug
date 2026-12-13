@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -18,14 +19,33 @@ type Pinned struct {
 // NewPinned wraps tx.
 func NewPinned(tx pgx.Tx) *Pinned { return &Pinned{tx: tx} }
 
+// PinnedWait is how long a call waits for its turn before panicking. A wait that long means a deadlock: a query
+// made with a context that does not carry the open transaction (db.Tx's ctx), which in production would simply use
+// another connection.
+var PinnedWait = 10 * time.Second
+
+func (p *Pinned) lock() {
+	if p.mu.TryLock() {
+		return
+	}
+	deadline := time.Now().Add(PinnedWait)
+	for !p.mu.TryLock() {
+		if time.Now().After(deadline) {
+			panic("db: the pinned test transaction is held by an open db.Tx: a query inside it was made with a " +
+				"context that does not carry the transaction (use the ctx db.Tx gives you, or run the query before Tx)")
+		}
+		time.Sleep(200 * time.Microsecond)
+	}
+}
+
 func (p *Pinned) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
-	p.mu.Lock()
+	p.lock()
 	defer p.mu.Unlock()
 	return p.tx.Exec(ctx, sql, args...)
 }
 
 func (p *Pinned) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
-	p.mu.Lock()
+	p.lock()
 	rows, err := p.tx.Query(ctx, sql, args...)
 	if err != nil {
 		p.mu.Unlock()
@@ -41,7 +61,7 @@ func (p *Pinned) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row 
 
 // Begin starts a savepoint, which holds the turn until it ends.
 func (p *Pinned) Begin(ctx context.Context) (pgx.Tx, error) {
-	p.mu.Lock()
+	p.lock()
 	tx, err := p.tx.Begin(ctx)
 	if err != nil {
 		p.mu.Unlock()
@@ -52,7 +72,7 @@ func (p *Pinned) Begin(ctx context.Context) (pgx.Tx, error) {
 
 // Rollback ends the wrapped transaction.
 func (p *Pinned) Rollback(ctx context.Context) error {
-	p.mu.Lock()
+	p.lock()
 	defer p.mu.Unlock()
 	return p.tx.Rollback(ctx)
 }

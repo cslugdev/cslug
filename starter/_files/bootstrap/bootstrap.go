@@ -8,6 +8,8 @@ import (
 	"cslugapp/config"
 	"cslugapp/lang"
 	"cslugapp/modules/home"
+	"cslugapp/modules/members"
+	"cslugapp/modules/staff"
 	"cslugapp/ui"
 )
 
@@ -23,6 +25,8 @@ func New(opts app.Options) (*app.App, *config.Config, error) {
 	}
 	a.Mount(
 		home.New(a, cfg),
+		members.New(a, cfg),
+		staff.New(a, cfg),
 	)
 	return a, cfg, nil
 }

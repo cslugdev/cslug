@@ -7,12 +7,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"text/tabwriter"
+	"time"
+
+	"github.com/cslugdev/cslug/crypt"
 )
 
 // Command is something the app's binary does: `app <name> [args]`.
@@ -154,6 +159,62 @@ func (a *App) registerCommands() {
 			fmt.Fprintf(tw, "%s\t%s\t%s\n", host, r.Method, r.Path)
 		}
 		return tw.Flush()
+	}})
+	a.Command(Command{Name: "queue:work", Usage: "run the job workers without the web server (--once: run due jobs, then exit)", Run: func(ctx context.Context, args []string) error {
+		if slices.Contains(args, "--once") {
+			n, err := a.Queue.Drain(ctx, 0)
+			fmt.Printf("%d jobs run\n", n)
+			return err
+		}
+		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return a.Queue.Run(ctx)
+	}})
+	a.Command(Command{Name: "queue:failed", Usage: "list the jobs that failed for good", Run: func(ctx context.Context, _ []string) error {
+		failed, err := a.Queue.Failed(ctx, 100)
+		if err != nil {
+			return err
+		}
+		tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(tw, "ID\tKIND\tQUEUE\tATTEMPTS\tFAILED AT\tERROR")
+		for _, f := range failed {
+			msg, _, _ := strings.Cut(f.Error, "\n")
+			fmt.Fprintf(tw, "%d\t%s\t%s\t%d\t%s\t%s\n", f.ID, f.Kind, f.Queue, f.Attempts, f.FailedAt.In(a.Location).Format(time.DateTime), msg)
+		}
+		return tw.Flush()
+	}})
+	a.Command(Command{Name: "queue:retry", Usage: "queue:retry <id>|all: put failed jobs back on their queue", Run: func(ctx context.Context, args []string) error {
+		if len(args) != 1 {
+			return errors.New("usage: queue:retry <id>|all")
+		}
+		var id int64
+		if args[0] != "all" {
+			var err error
+			if id, err = strconv.ParseInt(args[0], 10, 64); err != nil || id < 1 {
+				return errors.New("usage: queue:retry <id>|all")
+			}
+		}
+		n, err := a.Queue.Retry(ctx, id)
+		fmt.Printf("%d jobs queued again\n", n)
+		return err
+	}})
+	a.Command(Command{Name: "schedule:list", Usage: "list the scheduled tasks and their next run", Run: func(context.Context, []string) error {
+		tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(tw, "TASK\tSCHEDULE\tZONE\tNEXT RUN")
+		for _, t := range a.Scheduler.Tasks() {
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", t.Name, t.Spec, t.Location(), a.Scheduler.Next(t).Format("2006-01-02 15:04 MST"))
+		}
+		return tw.Flush()
+	}})
+	a.Command(Command{Name: "schedule:run", Usage: "schedule:run <task>: run a scheduled task now", Run: func(ctx context.Context, args []string) error {
+		if len(args) != 1 {
+			return errors.New("usage: schedule:run <task>")
+		}
+		return a.Scheduler.RunNow(ctx, args[0])
+	}})
+	a.Command(Command{Name: "key:generate", Usage: "print a new APP_KEY", Run: func(context.Context, []string) error {
+		fmt.Println(crypt.GenerateKey())
+		return nil
 	}})
 	a.Command(Command{Name: "make:migration", Usage: "make:migration <module> <name>: a new migration file", Run: func(_ context.Context, args []string) error {
 		if len(args) != 2 {

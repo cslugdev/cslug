@@ -1,0 +1,61 @@
+package members
+
+import (
+	"github.com/cslugdev/cslug/view"
+
+	"cslugapp/ui"
+)
+
+templ Login(sentTo string) {
+	@ui.Layout(view.T(ctx, "members.sign_in")) {
+		<h1>{ view.T(ctx, "members.sign_in") }</h1>
+		if sentTo != "" {
+			<p class="notice">{ view.T(ctx, "members.link_sent", "email", sentTo) }</p>
+		}
+		<form method="post" action="/login">
+			<label for="email">{ view.T(ctx, "members.email") }</label>
+			<input id="email" name="email" type="email" autocomplete="email" required value={ view.Old(ctx, "email") }/>
+			if e := view.Err(ctx, "email"); e != "" {
+				<p class="error">{ e }</p>
+			}
+			<button>{ view.T(ctx, "members.send_link") }</button>
+		</form>
+	}
+}
+
+templ ConfirmLink(action string) {
+	@ui.Layout(view.T(ctx, "members.sign_in")) {
+		<h1>{ view.T(ctx, "members.sign_in") }</h1>
+		<form method="post" action={ templ.SafeURL(action) }>
+			<button>{ view.T(ctx, "members.continue") }</button>
+		</form>
+	}
+}
+
+templ BadLink(message string) {
+	@ui.Layout(message) {
+		<h1>{ message }</h1>
+		<p><a href="/login">{ view.T(ctx, "members.ask_again") }</a></p>
+	}
+}
+
+templ Account(u *Member) {
+	@ui.Layout(view.T(ctx, "members.account")) {
+		<h1>{ view.T(ctx, "members.account") }</h1>
+		<p>{ view.T(ctx, "members.signed_in_as", "email", u.Email) }</p>
+		<form method="post" action="/logout">
+			<button>{ view.T(ctx, "members.sign_out") }</button>
+		</form>
+	}
+}
+
+templ SignInMail(link string) {
+	<!DOCTYPE html>
+	<html>
+		<body style="font-family: system-ui, sans-serif; line-height: 1.5">
+			<p>{ view.T(ctx, "members.mail_intro") }</p>
+			<p><a href={ templ.SafeURL(link) }>{ view.T(ctx, "members.mail_button") }</a></p>
+			<p style="color: #666">{ view.T(ctx, "members.mail_outro") }</p>
+		</body>
+	</html>
+}

@@ -3,10 +3,13 @@ package db_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/cslugdev/cslug/db"
 )
@@ -165,4 +168,28 @@ func TestPinnedTransactionIsSharedAndRolledBack(t *testing.T) {
 	if n != 0 {
 		t.Fatalf("rows survived: %d", n)
 	}
+}
+
+func TestAQueryOutsideTheTransactionPanicsInsteadOfHanging(t *testing.T) {
+	ctx := context.Background()
+	d := open(t)
+	tx, err := d.Pool().Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := db.NewPinned(tx)
+	d.Pin(p)
+	defer func() { p.Rollback(ctx); d.Pin(nil) }()
+	old := db.PinnedWait
+	db.PinnedWait = 50 * time.Millisecond
+	defer func() { db.PinnedWait = old }()
+	defer func() {
+		if r := recover(); r == nil || !strings.Contains(fmt.Sprint(r), "does not carry the transaction") {
+			t.Fatal("no panic:", r)
+		}
+	}()
+	d.Tx(ctx, func(txCtx context.Context) error {
+		var one int
+		return d.QueryRow(ctx, "select 1").Scan(&one) // ctx, not txCtx
+	})
 }

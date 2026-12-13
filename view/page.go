@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/cslugdev/cslug/i18n"
 	"github.com/cslugdev/cslug/validate"
 	"github.com/cslugdev/cslug/web"
 )
@@ -227,16 +228,38 @@ func Scripts() templ.Component {
 	})
 }
 
-// T translates key in the request's locale.
+type localeKey struct{}
+
+type localized struct {
+	tr     *i18n.Translator
+	locale string
+}
+
+// WithLocale makes T and Locale use locale (and tr) under ctx, whatever the request's: for mail to someone in their
+// own language, and for rendering outside a request (jobs).
+func WithLocale(ctx context.Context, tr *i18n.Translator, locale string) context.Context {
+	return context.WithValue(ctx, localeKey{}, localized{tr, locale})
+}
+
+// T translates key in the request's locale (or the one WithLocale set).
 func T(ctx context.Context, key string, args ...any) string {
+	if l, ok := ctx.Value(localeKey{}).(localized); ok {
+		if l.tr == nil {
+			return key
+		}
+		return l.tr.T(l.locale, key, args...)
+	}
 	if c := web.From(ctx); c != nil {
 		return c.T(key, args...)
 	}
 	return key
 }
 
-// Locale is the request's locale.
+// Locale is the request's locale (or the one WithLocale set).
 func Locale(ctx context.Context) string {
+	if l, ok := ctx.Value(localeKey{}).(localized); ok {
+		return l.locale
+	}
 	if c := web.From(ctx); c != nil {
 		return c.Locale()
 	}

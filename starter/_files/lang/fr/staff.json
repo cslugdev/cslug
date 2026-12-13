@@ -1,0 +1,20 @@
+{
+  "sign_in": "Connexion de l’équipe",
+  "email": "Adresse e-mail",
+  "password": "Mot de passe",
+  "continue": "Continuer",
+  "failed": "Cette adresse et ce mot de passe ne correspondent pas.",
+  "locked": "{minutes, plural, one {Trop de tentatives : réessayez dans # minute.} other {Trop de tentatives : réessayez dans # minutes.}}",
+  "setup": "Configurer votre application d’authentification",
+  "setup_intro": "Ajoutez cette clé à une application d’authentification, puis saisissez le code qu’elle affiche.",
+  "setup_open": "Ouvrir dans une application d’authentification",
+  "two_factor": "Validation en deux étapes",
+  "code_intro": "Saisissez le code de votre application d’authentification, ou l’un de vos codes de secours.",
+  "code": "Code",
+  "wrong_code": "Ce code n’est pas le bon.",
+  "backup_codes": "Vos codes de secours",
+  "backup_intro": "Gardez ces codes en lieu sûr. Chacun permet une connexion si vous perdez votre téléphone. Ils ne seront plus affichés.",
+  "to_console": "Aller à la console",
+  "hello": "Bonjour {name}.",
+  "sign_out": "Se déconnecter"
+}

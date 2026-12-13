@@ -1,0 +1,18 @@
+{
+  "sign_in": "Connexion",
+  "email": "Adresse e-mail",
+  "send_link": "Recevoir un lien de connexion",
+  "link_sent": "Si {email} peut se connecter, un lien est en route. Il est valable 15 minutes.",
+  "continue": "Accéder à votre compte",
+  "link_invalid": "Ce lien de connexion n’est pas valide.",
+  "link_expired": "Ce lien de connexion a expiré.",
+  "link_used": "Ce lien de connexion a déjà servi.",
+  "ask_again": "Demander un nouveau lien",
+  "account": "Votre compte",
+  "signed_in_as": "Connecté en tant que {email}.",
+  "sign_out": "Se déconnecter",
+  "mail_subject": "Votre lien de connexion",
+  "mail_intro": "Voici votre lien pour vous connecter à cslugapp.",
+  "mail_button": "Se connecter",
+  "mail_outro": "Il sert une fois, pendant 15 minutes. Si vous ne l’avez pas demandé, ignorez cet e-mail."
+}

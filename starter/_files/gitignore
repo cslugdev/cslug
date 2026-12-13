@@ -3,3 +3,4 @@
 /node_modules/
 *_templ.go
 /cslugapp
+/storage/

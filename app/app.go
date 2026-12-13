@@ -11,7 +11,6 @@ package app
 
 import (
 	"context"
-	"embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -22,31 +21,41 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/cslugdev/cslug/clock"
+	"github.com/cslugdev/cslug/crypt"
 	"github.com/cslugdev/cslug/db"
 	"github.com/cslugdev/cslug/env"
 	"github.com/cslugdev/cslug/i18n"
+	"github.com/cslugdev/cslug/mail"
+	"github.com/cslugdev/cslug/queue"
+	"github.com/cslugdev/cslug/ratelimit"
+	"github.com/cslugdev/cslug/schedule"
 	"github.com/cslugdev/cslug/session"
+	"github.com/cslugdev/cslug/storage"
 	"github.com/cslugdev/cslug/view"
 	"github.com/cslugdev/cslug/web"
 )
 
-//go:embed migrations/*.sql
-var ownMigrations embed.FS
-
 // Config is the configuration every app has. Embed it in the app's own config struct.
 type Config struct {
-	Name        string `env:"APP_NAME" default:"cslug"`
-	Env         string `env:"APP_ENV" default:"development"` // development, test, staging, production
-	URL         string `env:"APP_URL" default:"http://localhost:3000"`
-	Key         string `env:"APP_KEY,secret"`
-	Port        int    `env:"PORT" default:"3000"`
-	DatabaseURL string `env:"DATABASE_URL,required,secret"`
-	DBMaxConns  int32  `env:"DB_MAX_CONNS" default:"10"`
-	LogLevel    string `env:"LOG_LEVEL" default:"info"`
-	LogFormat   string `env:"LOG_FORMAT"` // json or text; default: json except in development
-	ProxyHops   int    `env:"PROXY_HOPS" default:"0"`
-	Timezone    string `env:"APP_TIMEZONE" default:"UTC"`
-	Debug       bool   `env:"APP_DEBUG"`
+	Name string `env:"APP_NAME" default:"cslug"`
+	Env  string `env:"APP_ENV" default:"development"` // development, test, staging, production
+	URL  string `env:"APP_URL" default:"http://localhost:3000"`
+	Key  string `env:"APP_KEY,secret"`
+	// PreviousKeys still decrypt and verify (rotation): comma-separated.
+	PreviousKeys []string `env:"APP_PREVIOUS_KEYS,secret"`
+	Port         int      `env:"PORT" default:"3000"`
+	DatabaseURL  string   `env:"DATABASE_URL,required,secret"`
+	DBMaxConns   int32    `env:"DB_MAX_CONNS" default:"10"`
+	LogLevel     string   `env:"LOG_LEVEL" default:"info"`
+	LogFormat    string   `env:"LOG_FORMAT"` // json or text; default: json except in development
+	ProxyHops    int      `env:"PROXY_HOPS" default:"0"`
+	Timezone     string   `env:"APP_TIMEZONE" default:"UTC"`
+	Debug        bool     `env:"APP_DEBUG"`
+	// QueueWorkers is how many job workers serve runs (0: none, for a web-only process).
+	QueueWorkers int `env:"QUEUE_WORKERS" default:"2"`
+
+	Mail    mail.Config
+	Storage storage.Config
 }
 
 // Production reports whether the app runs in production (or staging, which behaves the same).
@@ -74,6 +83,12 @@ type Options struct {
 	// TrustedOrigins may post across origins (CSRF); CSRFExempt patterns skip the check.
 	TrustedOrigins []string
 	CSRFExempt     []string
+	// Queue tunes the job workers (QUEUE_WORKERS sets their number).
+	Queue queue.Config
+	// MailTransport and Disk replace the ones the configuration names (tests get a mail.Fake and a
+	// storage.Memory without asking).
+	MailTransport mail.Transport
+	Disk          storage.Disk
 }
 
 // App is a running application.
@@ -87,6 +102,15 @@ type App struct {
 	Router   *web.Router
 	View     *view.Config
 	Assets   *view.Assets
+
+	Crypt        *crypt.Crypter
+	Limiter      *ratelimit.Limiter
+	Queue        *queue.Queue
+	Scheduler    *schedule.Scheduler
+	Mail         *mail.Mailer
+	MailPreviews *mail.Previews
+	Storage      storage.Disk
+	Location     *time.Location // APP_TIMEZONE
 
 	opts       Options
 	modules    []Module
@@ -122,7 +146,21 @@ func New(cfg Configurable, opts Options) (*App, error) {
 	if base.Production() && len(base.Key) < 32 {
 		return nil, errors.New("APP_KEY must be at least 32 characters in production")
 	}
+	key := base.Key
+	if key == "" {
+		// development and tests only (production refused above): a fixed key, so sessions survive restarts
+		key = "cslug-insecure-development-key:" + base.Name
+		if base.Env == "development" {
+			a.Log.Warn("app.no_key", "hint", "set APP_KEY (run: <app> key:generate)")
+		}
+	}
 	var err error
+	if a.Crypt, err = crypt.New(key, base.PreviousKeys...); err != nil {
+		return nil, fmt.Errorf("APP_KEY: %w", err)
+	}
+	if a.Location, err = time.LoadLocation(base.Timezone); err != nil {
+		return nil, fmt.Errorf("APP_TIMEZONE: %w", err)
+	}
 	a.DB, err = db.Open(context.Background(), base.DatabaseURL, db.Options{MaxConns: base.DBMaxConns, MaxConnIdleTime: 5 * time.Minute})
 	if err != nil {
 		return nil, err
@@ -166,6 +204,9 @@ func New(cfg Configurable, opts Options) (*App, error) {
 		CSP:            opts.CSP,
 	})
 	a.Router.Use(view.Middleware(a.View))
+	if err := a.services(); err != nil {
+		return nil, err
+	}
 	a.registerBuiltins()
 	a.registerCommands()
 	return a, nil

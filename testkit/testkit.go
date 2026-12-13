@@ -26,6 +26,8 @@ import (
 	"github.com/cslugdev/cslug/clock"
 	"github.com/cslugdev/cslug/db"
 	"github.com/cslugdev/cslug/env"
+	"github.com/cslugdev/cslug/mail"
+	"github.com/cslugdev/cslug/storage"
 )
 
 // Boot builds the app once for a test package.
@@ -109,6 +111,12 @@ func Start(t testing.TB, b *Boot) *App {
 	pinned := db.NewPinned(tx)
 	a.DB.Pin(pinned)
 	clk.Set(Epoch)
+	if f, ok := a.Mail.Transport.(*mail.Fake); ok {
+		f.Reset()
+	}
+	if d, ok := a.Storage.(*storage.Memory); ok {
+		d.Reset()
+	}
 	t.Cleanup(func() {
 		_ = pinned.Rollback(context.Background())
 		a.DB.Pin(nil)

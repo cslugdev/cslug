@@ -1,0 +1,75 @@
+package staff
+
+import (
+	"github.com/cslugdev/cslug/view"
+
+	"cslugapp/ui"
+)
+
+templ Login() {
+	@ui.Layout(view.T(ctx, "staff.sign_in")) {
+		<h1>{ view.T(ctx, "staff.sign_in") }</h1>
+		<form method="post" action="/login">
+			<label for="email">{ view.T(ctx, "staff.email") }</label>
+			<input id="email" name="email" type="email" autocomplete="username" required value={ view.Old(ctx, "email") }/>
+			if e := view.Err(ctx, "email"); e != "" {
+				<p class="error">{ e }</p>
+			}
+			<label for="password">{ view.T(ctx, "staff.password") }</label>
+			<input id="password" name="password" type="password" autocomplete="current-password" required/>
+			<button>{ view.T(ctx, "staff.continue") }</button>
+		</form>
+	}
+}
+
+templ Setup(secret, otpauth string) {
+	@ui.Layout(view.T(ctx, "staff.setup")) {
+		<h1>{ view.T(ctx, "staff.setup") }</h1>
+		<p>{ view.T(ctx, "staff.setup_intro") }</p>
+		<p><code id="secret">{ secret }</code></p>
+		<p><a href={ templ.SafeURL(otpauth) }>{ view.T(ctx, "staff.setup_open") }</a></p>
+		@codeForm("/login/setup")
+	}
+}
+
+templ Code() {
+	@ui.Layout(view.T(ctx, "staff.two_factor")) {
+		<h1>{ view.T(ctx, "staff.two_factor") }</h1>
+		<p>{ view.T(ctx, "staff.code_intro") }</p>
+		@codeForm("/login/code")
+	}
+}
+
+templ codeForm(action string) {
+	<form method="post" action={ templ.SafeURL(action) }>
+		<label for="code">{ view.T(ctx, "staff.code") }</label>
+		<input id="code" name="code" autocomplete="one-time-code" required autofocus/>
+		if e := view.Err(ctx, "code"); e != "" {
+			<p class="error">{ e }</p>
+		}
+		<button>{ view.T(ctx, "staff.continue") }</button>
+	</form>
+}
+
+templ BackupCodes(codes []string) {
+	@ui.Layout(view.T(ctx, "staff.backup_codes")) {
+		<h1>{ view.T(ctx, "staff.backup_codes") }</h1>
+		<p>{ view.T(ctx, "staff.backup_intro") }</p>
+		<ul class="codes">
+			for _, c := range codes {
+				<li><code>{ c }</code></li>
+			}
+		</ul>
+		<p><a href="/">{ view.T(ctx, "staff.to_console") }</a></p>
+	}
+}
+
+templ Console(s *Staff) {
+	@ui.Layout(view.T(ctx, "home.adm")) {
+		<h1>{ view.T(ctx, "home.adm") }</h1>
+		<p>{ view.T(ctx, "staff.hello", "name", s.Name) }</p>
+		<form method="post" action="/logout">
+			<button>{ view.T(ctx, "staff.sign_out") }</button>
+		</form>
+	}
+}

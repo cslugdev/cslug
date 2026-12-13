@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/cslugdev/cslug/crypt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -31,6 +32,8 @@ func main() {
 		err = newApp(os.Args[2:])
 	case "dev":
 		err = dev(os.Args[2:])
+	case "key":
+		fmt.Println(crypt.GenerateKey())
 	case "version", "--version", "-v":
 		fmt.Println("cslug", version)
 	case "help", "--help", "-h":
@@ -51,6 +54,7 @@ func usage() {
 
   cslug new <name> [--local <path to cslug>] [--no-npm]   make an app in ./<name>
   cslug dev                                               run the app: Go (rebuilt on change) and Vite
+  cslug key                                               print a new APP_KEY
 
 In an app, its own binary does the rest: go run . help
 `)
@@ -113,7 +117,10 @@ func newApp(args []string) error {
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0o644); err != nil {
 		return err
 	}
-	_ = copyFile(filepath.Join(dir, ".env.example"), filepath.Join(dir, ".env"))
+	if example, err := os.ReadFile(filepath.Join(dir, ".env.example")); err == nil {
+		env := strings.Replace(string(example), "\nAPP_KEY=\n", "\nAPP_KEY="+crypt.GenerateKey()+"\n", 1)
+		_ = os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o600)
+	}
 	if *local != "" {
 		// until @cslug/client is published, use the local copy
 		abs, _ := filepath.Abs(filepath.Join(*local, "client"))

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cslugdev/cslug/db"
+	"github.com/cslugdev/cslug/internal/schema"
 )
 
 // Module is one feature of the app. Besides its name, a module implements whichever of the interfaces below it needs.
@@ -31,6 +32,9 @@ type Starter interface {
 	Start(ctx context.Context) error
 }
 
+// Schedulable modules add scheduled tasks (a.Scheduler.Add) and job handlers (queue.Register).
+type Schedulable interface{ Schedule(a *App) }
+
 // Mount adds modules, in order: routes are registered now; migrations and seeders run in this order.
 func (a *App) Mount(modules ...Module) {
 	for _, m := range modules {
@@ -42,6 +46,9 @@ func (a *App) Mount(modules ...Module) {
 			for _, cmd := range c.Commands() {
 				a.commands[cmd.Name] = cmd
 			}
+		}
+		if s, ok := m.(Schedulable); ok {
+			s.Schedule(a)
 		}
 		if s, ok := m.(Starter); ok {
 			a.Background(s.Start)
@@ -55,7 +62,7 @@ func (a *App) Modules() []Module { return a.modules }
 
 // Migrations are cslug's own, then each module's, in mount order.
 func (a *App) Migrations() ([]db.Migration, error) {
-	sources := []db.Source{{Module: "cslug", FS: ownMigrations, Dir: "migrations"}}
+	sources := []db.Source{{Module: "cslug", FS: schema.FS, Dir: "."}}
 	for _, m := range a.modules {
 		if mg, ok := m.(Migratable); ok {
 			sources = append(sources, db.Source{Module: m.Name(), FS: mg.Migrations(), Dir: "migrations"})
