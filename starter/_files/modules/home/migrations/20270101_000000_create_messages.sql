@@ -1,9 +1,9 @@
--- cslug:up
+-- migrate:up
 create table messages (
   id uuid primary key,
   body text not null,
   created_at timestamptz not null
 );
 
--- cslug:down
+-- migrate:down
 drop table messages;

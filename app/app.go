@@ -44,13 +44,16 @@ type Config struct {
 	// PreviousKeys still decrypt and verify (rotation): comma-separated.
 	PreviousKeys []string `env:"APP_PREVIOUS_KEYS,secret"`
 	Port         int      `env:"PORT" default:"3000"`
-	DatabaseURL  string   `env:"DATABASE_URL,required,secret"`
-	DBMaxConns   int32    `env:"DB_MAX_CONNS" default:"10"`
-	LogLevel     string   `env:"LOG_LEVEL" default:"info"`
-	LogFormat    string   `env:"LOG_FORMAT"` // json or text; default: json except in development
-	ProxyHops    int      `env:"PROXY_HOPS" default:"0"`
-	Timezone     string   `env:"APP_TIMEZONE" default:"UTC"`
-	Debug        bool     `env:"APP_DEBUG"`
+	// TLSCert and TLSKey make serve speak HTTPS (development with mkcert; production sits behind the platform's TLS).
+	TLSCert     string `env:"TLS_CERT_FILE"`
+	TLSKey      string `env:"TLS_KEY_FILE"`
+	DatabaseURL string `env:"DATABASE_URL,required,secret"`
+	DBMaxConns  int32  `env:"DB_MAX_CONNS" default:"10"`
+	LogLevel    string `env:"LOG_LEVEL" default:"info"`
+	LogFormat   string `env:"LOG_FORMAT"` // json or text; default: json except in development
+	ProxyHops   int    `env:"PROXY_HOPS" default:"0"`
+	Timezone    string `env:"APP_TIMEZONE" default:"UTC"`
+	Debug       bool   `env:"APP_DEBUG"`
 	// QueueWorkers is how many job workers serve runs (0: none, for a web-only process).
 	QueueWorkers int `env:"QUEUE_WORKERS" default:"2"`
 

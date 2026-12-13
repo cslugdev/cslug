@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// A Migration is one .sql file: `-- cslug:up` then the statements, optionally `-- cslug:down` then the reverse.
+// A Migration is one .sql file: `-- migrate:up` then the statements, optionally `-- migrate:down` then the reverse.
 // Files run in name order (name them YYYYMMDD_HHMMSS_what.sql); their name is their identity.
 type Migration struct {
 	Module string
@@ -67,16 +67,19 @@ func LoadMigrations(sources ...Source) ([]Migration, error) {
 }
 
 func splitMigration(body string) (up, down string, err error) {
-	const upMark, downMark = "-- cslug:up", "-- cslug:down"
-	i := strings.Index(body, upMark)
-	if i < 0 {
-		return "", "", errors.New("missing `-- cslug:up`")
+	// "-- migrate:up" is dbmate's marker, which sqlc understands; "-- cslug:up" is the older spelling
+	for _, m := range [][2]string{{"-- migrate:up", "-- migrate:down"}, {"-- cslug:up", "-- cslug:down"}} {
+		i := strings.Index(body, m[0])
+		if i < 0 {
+			continue
+		}
+		rest := body[i+len(m[0]):]
+		if j := strings.Index(rest, m[1]); j >= 0 {
+			return strings.TrimSpace(rest[:j]), strings.TrimSpace(rest[j+len(m[1]):]), nil
+		}
+		return strings.TrimSpace(rest), "", nil
 	}
-	rest := body[i+len(upMark):]
-	if j := strings.Index(rest, downMark); j >= 0 {
-		return strings.TrimSpace(rest[:j]), strings.TrimSpace(rest[j+len(downMark):]), nil
-	}
-	return strings.TrimSpace(rest), "", nil
+	return "", "", errors.New("missing `-- migrate:up`")
 }
 
 // Migrator applies and rolls back migrations, recorded in cslug_migrations, one run at a time (advisory lock).

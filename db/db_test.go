@@ -47,7 +47,7 @@ func TestMigrateUpRollbackAndStatus(t *testing.T) {
 	d.Exec(ctx, "drop table if exists cslug_migrations, widgets, gadgets")
 	src := fstest.MapFS{
 		"migrations/20260101_000000_widgets.sql": {Data: []byte("-- cslug:up\ncreate table widgets (id int);\ninsert into widgets values (1);\n-- cslug:down\ndrop table widgets;")},
-		"migrations/20260102_000000_gadgets.sql": {Data: []byte("-- cslug:up\ncreate table gadgets (id int);\n-- cslug:down\ndrop table gadgets;")},
+		"migrations/20260102_000000_gadgets.sql": {Data: []byte("-- migrate:up\ncreate table gadgets (id int);\n-- migrate:down\ndrop table gadgets;")},
 	}
 	migs, err := db.LoadMigrations(db.Source{Module: "shop", FS: src, Dir: "migrations"})
 	if err != nil || len(migs) != 2 {

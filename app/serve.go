@@ -80,6 +80,13 @@ func (a *App) Serve(ctx context.Context) error {
 	}
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
+		if a.Config.TLSCert != "" {
+			a.Log.Info("http.listening", "url", fmt.Sprintf("https://localhost:%d/", a.Config.Port), "env", a.Config.Env)
+			if err := srv.ListenAndServeTLS(a.Config.TLSCert, a.Config.TLSKey); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				return err
+			}
+			return nil
+		}
 		a.Log.Info("http.listening", "url", fmt.Sprintf("http://localhost:%d/", a.Config.Port), "env", a.Config.Env)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			return err

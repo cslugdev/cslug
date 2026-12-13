@@ -275,10 +275,10 @@ func MakeMigration(dir, module, name, stamp string) (string, error) {
 		return "", err
 	}
 	path := filepath.Join(folder, stamp+"_"+name+".sql")
-	body := "-- cslug:up\n\n\n-- cslug:down\n\n"
+	body := "-- migrate:up\n\n\n-- migrate:down\n\n"
 	if strings.HasPrefix(name, "create_") {
 		table := strings.TrimPrefix(name, "create_")
-		body = fmt.Sprintf("-- cslug:up\ncreate table %s (\n  id uuid primary key, -- UUIDv7, made by the app (ids.New)\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now()\n);\n\n-- cslug:down\ndrop table %s;\n", table, table)
+		body = fmt.Sprintf("-- migrate:up\ncreate table %s (\n  id uuid primary key, -- UUIDv7, made by the app (ids.New)\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now()\n);\n\n-- migrate:down\ndrop table %s;\n", table, table)
 	}
 	return path, os.WriteFile(path, []byte(body), 0o644)
 }

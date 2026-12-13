@@ -1,4 +1,4 @@
--- cslug:up
+-- migrate:up
 create table staff (
   id uuid primary key,
   email text not null,
@@ -11,5 +11,5 @@ create table staff (
 );
 create unique index staff_email on staff (lower(email));
 
--- cslug:down
+-- migrate:down
 drop table staff;

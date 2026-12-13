@@ -1,4 +1,4 @@
--- cslug:up
+-- migrate:up
 create table cslug_sessions (
   id text primary key,
   data jsonb not null,
@@ -6,5 +6,5 @@ create table cslug_sessions (
 );
 create index cslug_sessions_expires_at on cslug_sessions (expires_at);
 
--- cslug:down
+-- migrate:down
 drop table cslug_sessions;

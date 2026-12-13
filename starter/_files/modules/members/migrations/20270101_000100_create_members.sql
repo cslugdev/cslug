@@ -1,4 +1,4 @@
--- cslug:up
+-- migrate:up
 create table members (
   id uuid primary key,
   email text not null,
@@ -8,5 +8,5 @@ create table members (
 );
 create unique index members_email on members (lower(email));
 
--- cslug:down
+-- migrate:down
 drop table members;

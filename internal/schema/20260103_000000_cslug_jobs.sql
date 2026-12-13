@@ -1,4 +1,4 @@
--- cslug:up
+-- migrate:up
 create table cslug_jobs (
   id bigint generated always as identity primary key,
   queue text not null default 'default',
@@ -25,6 +25,6 @@ create table cslug_failed_jobs (
   failed_at timestamptz not null
 );
 
--- cslug:down
+-- migrate:down
 drop table cslug_failed_jobs;
 drop table cslug_jobs;
