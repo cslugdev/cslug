@@ -70,6 +70,15 @@ func (v *V) Err() error {
 	return v.errs
 }
 
+// Fail is a single problem as an error, for a handler that finds it after validation (a code that doesn't match,
+// an expiry date the document needs): return validate.Fail("code", "auth.code_invalid") and the form shows it like
+// any other.
+func Fail(field, key string, params ...any) error {
+	v := New()
+	v.Add(field, key, params...)
+	return v.Err()
+}
+
 // Check runs in.Validate and returns its problems (nil when valid).
 func Check(in Validator) error {
 	v := New()

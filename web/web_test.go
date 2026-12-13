@@ -72,6 +72,19 @@ func newApp(t *testing.T) (*httptest.Server, *http.Client) {
 			c.Flash("signed_up", true)
 			return c.Redirect("/signup")
 		})
+		g.Post("/code", func(c *web.Ctx) error {
+			if c.FormValues().Get("code") != "123456" {
+				return validate.Fail("code", "auth.code_invalid")
+			}
+			c.Flash("welcome", "Fanja")
+			return c.Redirect("/code")
+		})
+		g.Get("/code", func(c *web.Ctx) error {
+			var errs validate.Errors
+			c.Flashed(web.FlashErrors, &errs)
+			name, ok := c.FlashedString("welcome")
+			return c.Text(200, "error="+errs["code"].Key+" welcome="+name+map[bool]string{true: "!"}[ok])
+		})
 		g.Get("/boom", func(c *web.Ctx) error { panic("kaboom") })
 		g.Get("/missing", func(c *web.Ctx) error { return web.NotFound() })
 		g.Get("/fail", func(c *web.Ctx) error { return errors.New("db down") })
@@ -191,5 +204,23 @@ func TestClientIPBehindOneProxy(t *testing.T) {
 	res, _ := c.Do(req)
 	if got := body(t, res); got != "41.204.1.2" {
 		t.Fatal("spoofable IP:", got)
+	}
+}
+
+func TestFailAndFlashedString(t *testing.T) {
+	_, c := newApp(t)
+	req, _ := http.NewRequest("POST", "http://www.test/code", strings.NewReader("code=000000"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Referer", "http://www.test/code")
+	res, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := body(t, res); got != "error=auth.code_invalid welcome=" {
+		t.Fatal(got)
+	}
+	res, _ = c.PostForm("http://www.test/code", url.Values{"code": {"123456"}})
+	if got := body(t, res); got != "error= welcome=Fanja!" {
+		t.Fatal(got)
 	}
 }

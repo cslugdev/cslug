@@ -17,6 +17,46 @@ the queue workers and the scheduler, on PostgreSQL alone.
     go install github.com/cslugdev/cslug/cmd/cslug@latest
     cslug new shop
     cd shop && go run . migrate && cslug dev
+    cslug make:module blog        # in the app's folder
+
+## Project layout
+
+An app is a few folders around its modules; a module is one feature (members, orders, the team console), laid out
+in layers so a page is quick to find and `routes.go` reads like a table of contents:
+
+    bootstrap/          builds the app and mounts the modules, in order (main and the tests start here)
+    config/             typed configuration from the environment
+    lang/               translations, one JSON file per locale and namespace
+    ui/                 the shared layout, components and styles; Vue islands in ui/components
+    tests/support/      what every module's tests share: Boot, the config, the sites' URLs
+    modules/<name>/
+      module.go         the Module: New, Name, Migrations, Seed, Schedule (wiring only)
+      routes.go         every route: path, handler, middleware; nothing else
+      commands.go       the module's commands (optional)
+      domain/           what the module does, without HTTP: handlers, commands, jobs and tests call it
+      inputs/           the forms: fields and rules (c.Bind fills one and runs its Validate)
+      handlers/         one method per request: bind the input, call the domain, render a view or redirect
+      views/            templ pages; views/mails/ holds mail bodies (the domain sends them)
+      migrations/       SQL with up and down markers
+      tests/            feature tests over HTTP with testkit (unit tests stay beside the code they test)
+
+Go makes each folder its own package, so imports go one way: the module imports `handlers`; `handlers` imports
+`inputs`, `domain` and `views`; `views` imports `domain` for its types. Mail bodies sit in `views/mails` because the
+domain sends them. What other modules use is exported from the module's root (`type Member = domain.Member`).
+
+A small module may stay flatter (`module.go`, `routes.go` and a few files) until it grows; `cslug make:module`
+writes the full layout, and `make:handler`, `make:input`, `make:view`, `make:test` and `make:migration` add to it.
+
+| Laravel | cslug |
+|---|---|
+| `routes/web.php` | `modules/<name>/routes.go` |
+| `app/Http/Controllers` | `handlers/` |
+| `app/Http/Requests` | `inputs/` |
+| models, services | `domain/` (with sqlc's `store/` if you use it) |
+| `resources/views` | `views/` |
+| `database/migrations` | `migrations/` |
+| `tests/Feature` | `tests/` |
+| `php artisan make:…` | `cslug make:…` |
 
 ## Packages
 

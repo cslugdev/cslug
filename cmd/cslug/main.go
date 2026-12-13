@@ -15,7 +15,9 @@ import (
 	"regexp"
 	"strings"
 	"syscall"
+	"time"
 
+	"github.com/cslugdev/cslug/app"
 	"github.com/cslugdev/cslug/starter"
 )
 
@@ -34,6 +36,8 @@ func main() {
 		err = dev(os.Args[2:])
 	case "key":
 		fmt.Println(crypt.GenerateKey())
+	case "make:module", "make:handler", "make:input", "make:view", "make:test", "make:migration":
+		err = scaffold(os.Args[1], os.Args[2:])
 	case "version", "--version", "-v":
 		fmt.Println("cslug", version)
 	case "help", "--help", "-h":
@@ -55,6 +59,15 @@ func usage() {
   cslug new <name> [--local <path to cslug>] [--no-npm]   make an app in ./<name>
   cslug dev                                               run the app: Go (rebuilt on change) and Vite
   cslug key                                               print a new APP_KEY
+
+In an app's folder, files laid out the cslug way (see the README's "Project layout"):
+  cslug make:module <name>                                a module: routes, handlers, inputs, domain, views,
+                                                          migrations, tests
+  cslug make:handler <module> <Name>                      a handler          handlers/<name>.go
+  cslug make:input <module> <Name>                        a form and rules   inputs/<name>.go
+  cslug make:view <module> <Name>                         a templ page       views/<name>.templ
+  cslug make:test <module> <Name>                         a feature test     tests/<name>_test.go
+  cslug make:migration <module> <name>                    a migration        migrations/<stamp>_<name>.sql
 
 In an app, its own binary does the rest: go run . help
 `)
@@ -196,4 +209,46 @@ func stopAll(procs []*exec.Cmd) {
 			_ = syscall.Kill(-p.Process.Pid, syscall.SIGTERM) // the whole group: go run's child too
 		}
 	}
+}
+
+// scaffold runs the make: commands, which write files from the app's folder (no database, no build).
+func scaffold(cmd string, args []string) error {
+	stamp := time.Now().UTC().Format("20060102_150405")
+	s, err := app.NewScaffold(".", stamp)
+	if err != nil {
+		return err
+	}
+	if cmd == "make:module" {
+		if len(args) != 1 {
+			return errors.New("usage: cslug make:module <name>")
+		}
+		paths, err := s.MakeModule(args[0])
+		for _, p := range paths {
+			fmt.Println("created", p)
+		}
+		if err == nil {
+			fmt.Printf("\nMount it in bootstrap: a.Mount(…, %s.New(a)), then: go tool templ generate && go run . migrate\n", args[0])
+		}
+		return err
+	}
+	if len(args) != 2 {
+		return fmt.Errorf("usage: cslug %s <module> <Name>", cmd)
+	}
+	var path string
+	switch cmd {
+	case "make:handler":
+		path, err = s.MakeHandler(args[0], args[1])
+	case "make:input":
+		path, err = s.MakeInput(args[0], args[1])
+	case "make:view":
+		path, err = s.MakeView(args[0], args[1])
+	case "make:test":
+		path, err = s.MakeTest(args[0], args[1])
+	case "make:migration":
+		path, err = app.MakeMigration("modules", args[0], args[1], stamp)
+	}
+	if err == nil {
+		fmt.Println("created", path)
+	}
+	return err
 }

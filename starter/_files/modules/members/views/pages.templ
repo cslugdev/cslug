@@ -1,8 +1,9 @@
-package members
+package views
 
 import (
 	"github.com/cslugdev/cslug/view"
 
+	"cslugapp/modules/members/domain"
 	"cslugapp/ui"
 )
 
@@ -39,7 +40,7 @@ templ BadLink(message string) {
 	}
 }
 
-templ Account(u *Member) {
+templ Account(u *domain.Member) {
 	@ui.Layout(view.T(ctx, "members.account")) {
 		<h1>{ view.T(ctx, "members.account") }</h1>
 		<p>{ view.T(ctx, "members.signed_in_as", "email", u.Email) }</p>
@@ -47,15 +48,4 @@ templ Account(u *Member) {
 			<button>{ view.T(ctx, "members.sign_out") }</button>
 		</form>
 	}
-}
-
-templ SignInMail(link string) {
-	<!DOCTYPE html>
-	<html>
-		<body style="font-family: system-ui, sans-serif; line-height: 1.5">
-			<p>{ view.T(ctx, "members.mail_intro") }</p>
-			<p><a href={ templ.SafeURL(link) }>{ view.T(ctx, "members.mail_button") }</a></p>
-			<p style="color: #666">{ view.T(ctx, "members.mail_outro") }</p>
-		</body>
-	</html>
 }

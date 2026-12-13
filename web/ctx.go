@@ -241,6 +241,12 @@ func (c *Ctx) Flashed(key string, dst any) bool {
 	return c.session.Flashed(key, dst)
 }
 
+// FlashedString reads a string the previous request flashed; ok is false when there is none.
+func (c *Ctx) FlashedString(key string) (s string, ok bool) {
+	ok = c.Flashed(key, &s)
+	return s, ok
+}
+
 // Status sets the status of what is rendered next.
 func (c *Ctx) Status(code int) *Ctx { c.w.status = code; return c }
 

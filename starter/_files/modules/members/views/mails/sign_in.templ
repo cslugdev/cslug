@@ -1,0 +1,16 @@
+// Package mails are the members module's mail bodies (apart from views: the domain sends them, and views use the
+// domain's types).
+package mails
+
+import "github.com/cslugdev/cslug/view"
+
+templ SignIn(link string) {
+	<!DOCTYPE html>
+	<html>
+		<body style="font-family: system-ui, sans-serif; line-height: 1.5">
+			<p>{ view.T(ctx, "members.mail_intro") }</p>
+			<p><a href={ templ.SafeURL(link) }>{ view.T(ctx, "members.mail_button") }</a></p>
+			<p style="color: #666">{ view.T(ctx, "members.mail_outro") }</p>
+		</body>
+	</html>
+}

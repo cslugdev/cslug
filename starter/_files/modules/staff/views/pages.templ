@@ -1,8 +1,9 @@
-package staff
+package views
 
 import (
 	"github.com/cslugdev/cslug/view"
 
+	"cslugapp/modules/staff/domain"
 	"cslugapp/ui"
 )
 
@@ -64,7 +65,7 @@ templ BackupCodes(codes []string) {
 	}
 }
 
-templ Console(s *Staff) {
+templ Console(s *domain.Staff) {
 	@ui.Layout(view.T(ctx, "home.adm")) {
 		<h1>{ view.T(ctx, "home.adm") }</h1>
 		<p>{ view.T(ctx, "staff.hello", "name", s.Name) }</p>
