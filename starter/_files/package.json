@@ -7,7 +7,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@cslug/client": "^0.1.0",
+    "@cslug/client": "^0.2.1",
     "vue": "^3.5.0"
   },
   "devDependencies": {
